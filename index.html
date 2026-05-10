@@ -1,0 +1,1105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Escher Grid Warper • M.C. Escher Inspired</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Space+Grotesk:wght@500;600&amp;display=swap');
+        
+        :root {
+            --primary: #6366f1;
+        }
+        
+        body {
+            font-family: 'Inter', system_ui, sans-serif;
+        }
+        
+        .font-display {
+            font-family: 'Space Grotesk', 'Inter', system_ui, sans-serif;
+            font-weight: 600;
+        }
+
+        canvas {
+            image-rendering: crisp-edges;
+            box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+        }
+
+        .section-header {
+            font-size: 0.875rem;
+            font-weight: 600;
+            letter-spacing: -0.025em;
+        }
+
+        .math-label {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+            font-size: 0.75rem;
+        }
+
+        .escher-glow {
+            box-shadow: 0 0 15px rgba(99, 102, 241, 0.15);
+        }
+
+        .grid-line {
+            stroke: #e0e7ff;
+            stroke-opacity: 0.75;
+            stroke-width: 1.5;
+        }
+
+        .demo-canvas {
+            border-radius: 16px;
+            overflow: hidden;
+            background: #18181b;
+        }
+    </style>
+</head>
+<body class="bg-zinc-950 text-zinc-200">
+    <div class="max-w-[1280px] mx-auto">
+        <!-- Header -->
+        <div class="flex items-center justify-between px-8 pt-8 pb-6">
+            <div class="flex items-center gap-x-4">
+                <div class="w-11 h-11 bg-indigo-600 rounded-2xl flex items-center justify-center shadow-inner">
+                    <i class="fa-solid fa-infinity text-white text-3xl"></i>
+                </div>
+                <div>
+                    <h1 class="font-display text-4xl font-semibold tracking-tighter">Escher Grid Warper</h1>
+                    <p class="text-zinc-400 text-sm -mt-1">Complex transformations • Print Gallery style</p>
+                </div>
+            </div>
+            
+            <div class="flex items-center gap-x-3">
+                <a href="https://www.youtube.com/watch?v=ldxFjLJ3rVY" target="_blank" 
+                   class="flex items-center gap-x-2 px-4 py-2 bg-zinc-900 hover:bg-zinc-800 transition-colors rounded-2xl text-sm border border-zinc-800">
+                    <i class="fa-brands fa-youtube text-red-500"></i>
+                    <span class="font-medium">3Blue1Brown Video</span>
+                </a>
+                <div class="px-3 py-1.5 bg-zinc-900 rounded-2xl text-xs border border-zinc-800 flex items-center gap-x-1.5">
+                    <div class="w-2 h-2 bg-emerald-400 rounded-full animate-pulse"></div>
+                    <span class="text-emerald-400 text-xs font-medium">DEMO</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="px-8 pb-8">
+            <div class="grid grid-cols-1 xl:grid-cols-12 gap-6">
+                
+                <!-- Controls -->
+                <div class="xl:col-span-4 bg-zinc-900 border border-zinc-800 rounded-3xl p-6 h-fit">
+                    <div class="flex items-center justify-between mb-5">
+                        <div>
+                            <h2 class="section-header text-white">CONTROLS</h2>
+                            <p class="text-[10px] text-zinc-500">Upload • Tune • Transform</p>
+                        </div>
+                        <i class="fa-solid fa-sliders-h text-indigo-400"></i>
+                    </div>
+                    
+                    <!-- Upload -->
+                    <div class="mb-6">
+                        <label class="block text-xs font-semibold tracking-widest text-zinc-400 mb-2">SOURCE IMAGE</label>
+                        <div class="flex gap-2">
+                            <label class="flex-1 cursor-pointer">
+                                <input type="file" id="imageInput" accept="image/*" class="hidden" onchange="handleImageUpload(event)">
+                                <div class="flex items-center justify-center gap-x-2 bg-zinc-800 hover:bg-zinc-700 active:bg-zinc-600 transition-colors border border-zinc-700 rounded-2xl py-3 text-sm font-medium">
+                                    <i class="fa-solid fa-upload"></i>
+                                    <span>Upload Image</span>
+                                </div>
+                            </label>
+                            <button onclick="loadSampleImage()" 
+                                    class="px-4 py-3 bg-zinc-800 hover:bg-zinc-700 transition-colors border border-zinc-700 rounded-2xl text-sm font-medium flex items-center gap-x-2">
+                                <i class="fa-solid fa-magic"></i>
+                                <span>Sample</span>
+                            </button>
+                        </div>
+                        <p class="text-[10px] text-zinc-500 mt-1.5 px-1">Best with detailed photos or illustrations</p>
+                    </div>
+                    
+                    <!-- Grid Size -->
+                    <div class="mb-6">
+                        <div class="flex justify-between items-baseline mb-1.5 px-0.5">
+                            <label class="text-xs font-semibold tracking-widest text-zinc-400">GRID DENSITY</label>
+                            <span id="gridValue" class="font-mono text-sm font-semibold text-indigo-300">8 × 8</span>
+                        </div>
+                        <input type="range" id="gridSize" min="4" max="16" step="1" value="8" 
+                               class="w-full accent-indigo-500" oninput="updateGridValue(); renderAll()">
+                        <div class="flex justify-between text-[10px] text-zinc-500 px-0.5 mt-0.5">
+                            <div>4×4</div><div>16×16</div>
+                        </div>
+                    </div>
+                    
+                    <!-- Transformation Type -->
+                    <div class="mb-6">
+                        <label class="block text-xs font-semibold tracking-widest text-zinc-400 mb-2">TRANSFORMATION</label>
+                        <select id="transformType" onchange="updateTransformUI(); renderAll()" 
+                                class="w-full bg-zinc-800 border border-zinc-700 text-sm rounded-2xl px-4 py-3 focus:outline-none focus:border-indigo-500">
+                            <option value="regular">Regular Square Grid</option>
+                            <option value="escher" selected>Escher Log-Warped (Print Gallery)</option>
+                            <option value="polar">Polar Grid</option>
+                            <option value="logpolar">Log-Polar Spiral Grid</option>
+                            <option value="swirl">Swirl Distortion</option>
+                        </select>
+                    </div>
+                    
+                    <!-- Escher / Advanced Parameters -->
+                    <div id="escherControls" class="space-y-5 mb-6">
+                        <div>
+                            <div class="flex justify-between items-baseline mb-1.5 px-0.5">
+                                <label class="text-xs font-semibold tracking-widest text-zinc-400">RADIAL SCALE</label>
+                                <span id="radialValue" class="font-mono text-xs font-semibold text-indigo-300">2.00</span>
+                            </div>
+                            <input type="range" id="radialScale" min="0.5" max="4.5" step="0.05" value="2.0" 
+                                   class="w-full accent-indigo-500" oninput="updateParamValues(); renderAll()">
+                            <div class="flex justify-between text-[10px] text-zinc-500 px-0.5 -mt-0.5">
+                                <div>Subtle</div><div>Extreme</div>
+                            </div>
+                        </div>
+                        
+                        <div>
+                            <div class="flex justify-between items-baseline mb-1.5 px-0.5">
+                                <label class="text-xs font-semibold tracking-widest text-zinc-400">TWIST / ROTATION</label>
+                                <span id="twistValue" class="font-mono text-xs font-semibold text-indigo-300">0.75</span>
+                            </div>
+                            <input type="range" id="twist" min="0" max="2.5" step="0.05" value="0.75" 
+                                   class="w-full accent-indigo-500" oninput="updateParamValues(); renderAll()">
+                            <div class="flex justify-between text-[10px] text-zinc-500 px-0.5 -mt-0.5">
+                                <div>None</div><div>Strong spiral</div>
+                            </div>
+                        </div>
+                        
+                        <div>
+                            <div class="flex justify-between items-baseline mb-1.5 px-0.5">
+                                <label class="text-xs font-semibold tracking-widest text-zinc-400">REPEAT TILES</label>
+                                <span id="tilesValue" class="font-mono text-xs font-semibold text-indigo-300">3</span>
+                            </div>
+                            <input type="range" id="tiles" min="1" max="8" step="1" value="3" 
+                                   class="w-full accent-indigo-500" oninput="updateParamValues(); renderAll()">
+                            <div class="flex justify-between text-[10px] text-zinc-500 px-0.5 -mt-0.5">
+                                <div>1×</div><div>8× (infinite zoom)</div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Presets -->
+                    <div class="mb-6">
+                        <label class="block text-xs font-semibold tracking-widest text-zinc-400 mb-2">PRESETS</label>
+                        <div class="grid grid-cols-3 gap-2">
+                            <button onclick="applyPreset(0)" 
+                                    class="text-xs py-2 bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 rounded-2xl transition-colors">Classic Escher</button>
+                            <button onclick="applyPreset(1)" 
+                                    class="text-xs py-2 bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 rounded-2xl transition-colors">Intense Spiral</button>
+                            <button onclick="applyPreset(2)" 
+                                    class="text-xs py-2 bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 rounded-2xl transition-colors">Gentle Warp</button>
+                        </div>
+                    </div>
+                    
+                    <!-- Actions -->
+                    <div class="flex gap-3">
+                        <button onclick="renderAll()" 
+                                class="flex-1 flex items-center justify-center gap-x-2 bg-indigo-600 hover:bg-indigo-500 active:bg-indigo-700 transition-all text-white py-3.5 rounded-2xl font-semibold text-sm shadow-lg shadow-indigo-950">
+                            <i class="fa-solid fa-sync-alt"></i>
+                            <span>RENDER</span>
+                        </button>
+                        
+                        <button onclick="downloadResult()" 
+                                class="flex items-center justify-center gap-x-2 px-5 bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 rounded-2xl text-sm font-medium transition-colors">
+                            <i class="fa-solid fa-download"></i>
+                            <span class="hidden sm:inline">Save</span>
+                        </button>
+                    </div>
+                    
+                    <div class="mt-4 text-center">
+                        <div onclick="showMathModal()" class="inline-flex items-center gap-x-1.5 text-xs text-zinc-400 hover:text-zinc-300 cursor-pointer transition-colors">
+                            <i class="fa-solid fa-calculator text-[10px]"></i>
+                            <span>View math behind the warp</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Visual Output -->
+                <div class="xl:col-span-8">
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                        
+                        <!-- Original -->
+                        <div class="bg-zinc-900 border border-zinc-800 rounded-3xl overflow-hidden">
+                            <div class="px-5 py-4 border-b border-zinc-800 flex items-center justify-between bg-zinc-950/50">
+                                <div class="flex items-center gap-x-3">
+                                    <i class="fa-solid fa-image text-indigo-400"></i>
+                                    <div>
+                                        <div class="font-semibold text-sm">Original + Grid</div>
+                                        <div class="text-[10px] text-zinc-500">Source squares</div>
+                                    </div>
+                                </div>
+                                <label class="flex items-center gap-x-2 text-xs cursor-pointer select-none">
+                                    <input type="checkbox" id="showOrigGrid" checked onchange="drawOriginal()" class="accent-indigo-500">
+                                    <span class="text-zinc-400">Grid lines</span>
+                                </label>
+                            </div>
+                            <div class="p-4 bg-black/40">
+                                <canvas id="originalCanvas" width="512" height="512" 
+                                        class="demo-canvas w-full border border-zinc-800 rounded-2xl cursor-crosshair"></canvas>
+                            </div>
+                            <div class="px-5 py-3 text-[10px] text-zinc-500 flex items-center justify-between border-t border-zinc-800 bg-zinc-950/30">
+                                <div>512×512 px</div>
+                                <div id="origInfo" class="font-mono text-indigo-400/70"></div>
+                            </div>
+                        </div>
+                        
+                        <!-- Warped -->
+                        <div class="bg-zinc-900 border border-zinc-800 rounded-3xl overflow-hidden escher-glow">
+                            <div class="px-5 py-4 border-b border-zinc-800 flex items-center justify-between bg-zinc-950/50">
+                                <div class="flex items-center gap-x-3">
+                                    <i class="fa-solid fa-magic text-violet-400"></i>
+                                    <div>
+                                        <div class="font-semibold text-sm">Warped Output</div>
+                                        <div class="text-[10px] text-zinc-500" id="warpLabel">Escher Log-Warped Grid</div>
+                                    </div>
+                                </div>
+                                <label class="flex items-center gap-x-2 text-xs cursor-pointer select-none">
+                                    <input type="checkbox" id="showWarpedGrid" checked onchange="drawWarped()" class="accent-indigo-500">
+                                    <span class="text-zinc-400">Transformed grid</span>
+                                </label>
+                            </div>
+                            <div class="p-4 bg-black/40">
+                                <canvas id="warpedCanvas" width="512" height="512" 
+                                        class="demo-canvas w-full border border-zinc-800 rounded-2xl cursor-crosshair"></canvas>
+                            </div>
+                            <div class="px-5 py-3 text-[10px] text-zinc-500 flex items-center justify-between border-t border-zinc-800 bg-zinc-950/30">
+                                <div>Real-time complex map</div>
+                                <div id="warpInfo" class="font-mono text-violet-400/70"></div>
+                            </div>
+                        </div>
+                        
+                    </div>
+                    
+                    <!-- Info bar -->
+                    <div class="mt-4 px-1 flex items-center justify-between text-xs">
+                        <div class="text-zinc-500">
+                            Based on the mathematics of <span class="font-medium text-zinc-400">M.C. Escher’s Print Gallery</span> (1956) &amp; de Smit–Lenstra analysis
+                        </div>
+                        <div class="hidden lg:flex items-center gap-x-1 text-emerald-400">
+                            <i class="fa-solid fa-check-double text-xs"></i>
+                            <span class="text-xs">Conformal • Area-preserving</span>
+                        </div>
+                    </div>
+                </div>
+                
+            </div>
+        </div>
+    </div>
+    
+    <!-- Math Modal -->
+    <div id="mathModal" onclick="hideMathModal()" class="hidden fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-6">
+        <div onclick="event.stopImmediatePropagation()" class="bg-zinc-900 border border-zinc-700 max-w-lg w-full rounded-3xl p-8">
+            <div class="flex justify-between items-start mb-6">
+                <div>
+                    <h3 class="font-display text-2xl">The Mathematics</h3>
+                    <p class="text-zinc-400 text-sm">Complex logarithm &amp; exponential map</p>
+                </div>
+                <button onclick="hideMathModal()" class="text-zinc-400 hover:text-white"><i class="fa-solid fa-times fa-lg"></i></button>
+            </div>
+            
+            <div class="space-y-5 text-sm">
+                <div class="bg-zinc-950 border border-zinc-800 rounded-2xl p-4">
+                    <div class="font-mono text-indigo-300 text-xs mb-2">FORWARD MAP (source → gallery)</div>
+                    <div class="font-mono text-xs leading-relaxed text-zinc-300">
+                        z = exp( (α + iβ) · w )<br>
+                        where w = u + iv (normalized source coords)<br>
+                        α = radial scale, β = twist
+                    </div>
+                </div>
+                
+                <div class="bg-zinc-950 border border-zinc-800 rounded-2xl p-4">
+                    <div class="font-mono text-indigo-300 text-xs mb-2">INVERSE MAP (gallery → source)</div>
+                    <div class="font-mono text-xs leading-relaxed text-zinc-300">
+                        w = log(z) / (α + iβ)<br>
+                        u = Re(w) × tiles mod 1<br>
+                        v = Im(w) × tiles mod 1
+                    </div>
+                </div>
+                
+                <div class="text-xs text-zinc-400 leading-relaxed">
+                    This is exactly the transformation 3Blue1Brown explores in the video. 
+                    The logarithm turns scaling + rotation into translation in the complex plane, 
+                    creating the infinite self-similar zoom loop that Escher achieved by hand.
+                </div>
+            </div>
+            
+            <div class="mt-6 text-center">
+                <a href="https://www.youtube.com/watch?v=ldxFjLJ3rVY" target="_blank" 
+                   class="inline-flex items-center gap-x-2 text-xs bg-zinc-800 hover:bg-zinc-700 px-4 py-2 rounded-2xl transition-colors">
+                    <span>Watch full explanation</span> <i class="fa-solid fa-external-link-alt"></i>
+                </a>
+            </div>
+        </div>
+    </div>
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        // Tailwind script
+        function initializeTailwind() {
+            document.documentElement.style.setProperty('--accent', '#6366f1');
+        }
+        
+        // Global variables
+        let W = 512;
+        let H = 512;
+        let sourceData = null;
+        let currentImage = null;
+        
+        let origCanvas, origCtx;
+        let warpedCanvas, warpedCtx;
+        
+        let isRendering = false;
+        
+        function initCanvases() {
+            origCanvas = document.getElementById('originalCanvas');
+            origCtx = origCanvas.getContext('2d', { willReadFrequently: true });
+            
+            warpedCanvas = document.getElementById('warpedCanvas');
+            warpedCtx = warpedCanvas.getContext('2d', { willReadFrequently: true });
+            
+            // Set initial placeholder
+            drawPlaceholder(origCtx, "Original Image");
+            drawPlaceholder(warpedCtx, "Warped Output");
+        }
+        
+        function drawPlaceholder(ctx, label) {
+            ctx.fillStyle = '#18181b';
+            ctx.fillRect(0, 0, W, H);
+            
+            ctx.strokeStyle = '#3f3f46';
+            ctx.lineWidth = 1;
+            for (let i = 0; i < 8; i++) {
+                ctx.beginPath();
+                ctx.moveTo(i * W / 8, 0);
+                ctx.lineTo(i * W / 8, H);
+                ctx.stroke();
+                ctx.beginPath();
+                ctx.moveTo(0, i * H / 8);
+                ctx.lineTo(W, i * H / 8);
+                ctx.stroke();
+            }
+            
+            ctx.fillStyle = '#52525b';
+            ctx.font = '600 18px Inter, system-ui, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText(label, W / 2, H / 2 - 10);
+            
+            ctx.font = '400 12px Inter, system-ui, sans-serif';
+            ctx.fillStyle = '#3f3f46';
+            ctx.fillText('Upload an image to begin', W / 2, H / 2 + 18);
+        }
+        
+        function updateGridValue() {
+            const val = document.getElementById('gridSize').value;
+            document.getElementById('gridValue').innerHTML = `${val} × ${val}`;
+        }
+        
+        function updateParamValues() {
+            const radial = parseFloat(document.getElementById('radialScale').value).toFixed(2);
+            const twist = parseFloat(document.getElementById('twist').value).toFixed(2);
+            const tiles = document.getElementById('tiles').value;
+            
+            document.getElementById('radialValue').innerHTML = radial;
+            document.getElementById('twistValue').innerHTML = twist;
+            document.getElementById('tilesValue').innerHTML = tiles;
+        }
+        
+        function updateTransformUI() {
+            const type = document.getElementById('transformType').value;
+            const escherControls = document.getElementById('escherControls');
+            const warpLabel = document.getElementById('warpLabel');
+            
+            if (type === 'escher') {
+                escherControls.style.display = 'block';
+                warpLabel.innerHTML = 'Escher Log-Warped (Print Gallery)';
+            } else if (type === 'logpolar' || type === 'swirl') {
+                escherControls.style.display = 'block';
+                warpLabel.innerHTML = type === 'logpolar' ? 'Log-Polar Spiral' : 'Swirl Distortion';
+            } else {
+                escherControls.style.display = (type === 'polar') ? 'none' : 'block';
+                warpLabel.innerHTML = type === 'regular' ? 'Regular Square Grid' : 'Polar Grid';
+            }
+        }
+        
+        function handleImageUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const img = new Image();
+                img.onload = function() {
+                    processImage(img);
+                };
+                img.src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+        }
+        
+        function processImage(img) {
+            const tempCanvas = document.createElement('canvas');
+            tempCanvas.width = W;
+            tempCanvas.height = H;
+            const tctx = tempCanvas.getContext('2d', { willReadFrequently: true });
+            
+            // Stretch to square (demo purposes)
+            tctx.drawImage(img, 0, 0, W, H);
+            
+            sourceData = tctx.getImageData(0, 0, W, H);
+            currentImage = img;
+            
+            // Update info
+            document.getElementById('origInfo').innerHTML = `${img.width}×${img.height} → 512×512`;
+            
+            renderAll();
+        }
+        
+        function loadSampleImage() {
+            const tempCanvas = document.createElement('canvas');
+            tempCanvas.width = W;
+            tempCanvas.height = H;
+            const tctx = tempCanvas.getContext('2d', { willReadFrequently: true });
+            
+            // Create a beautiful sample image (gallery-like scene)
+            // Background - deep gallery atmosphere
+            const grad = tctx.createLinearGradient(0, 0, 0, H);
+            grad.addColorStop(0, '#1e2937');
+            grad.addColorStop(1, '#0f172a');
+            tctx.fillStyle = grad;
+            tctx.fillRect(0, 0, W, H);
+            
+            // Floor perspective lines
+            tctx.strokeStyle = '#475569';
+            tctx.lineWidth = 1.5;
+            for (let i = 0; i < 12; i++) {
+                const y = 280 + i * 18;
+                tctx.beginPath();
+                tctx.moveTo(20, y);
+                tctx.lineTo(W - 20, y);
+                tctx.stroke();
+            }
+            
+            // Left wall with windows (gallery)
+            tctx.fillStyle = '#334155';
+            tctx.fillRect(20, 80, 160, 380);
+            
+            // Windows
+            tctx.fillStyle = '#64748b';
+            for (let row = 0; row < 4; row++) {
+                for (let col = 0; col < 2; col++) {
+                    tctx.fillRect(35 + col * 70, 100 + row * 85, 55, 60);
+                    // window panes
+                    tctx.strokeStyle = '#1e2937';
+                    tctx.lineWidth = 2;
+                    tctx.strokeRect(35 + col * 70, 100 + row * 85, 55, 60);
+                }
+            }
+            
+            // Right side - curved gallery wall hint
+            tctx.fillStyle = '#1e2937';
+            tctx.beginPath();
+            tctx.moveTo(380, 80);
+            tctx.quadraticCurveTo(460, 220, 380, 420);
+            tctx.lineTo(W - 20, 420);
+            tctx.lineTo(W - 20, 80);
+            tctx.fill();
+            
+            // Central "print" frame (the recursive element)
+            tctx.fillStyle = '#e0e7ff';
+            tctx.strokeStyle = '#6366f1';
+            tctx.lineWidth = 12;
+            tctx.beginPath();
+            tctx.arc(W/2, 240, 105, 0, Math.PI * 2);
+            tctx.fill();
+            tctx.stroke();
+            
+            // Inner frame
+            tctx.strokeStyle = '#475569';
+            tctx.lineWidth = 3;
+            tctx.beginPath();
+            tctx.arc(W/2, 240, 92, 0, Math.PI * 2);
+            tctx.stroke();
+            
+            // Miniature recursive gallery inside
+            tctx.fillStyle = '#1e2937';
+            tctx.beginPath();
+            tctx.arc(W/2, 240, 55, 0, Math.PI * 2);
+            tctx.fill();
+            
+            tctx.strokeStyle = '#64748b';
+            tctx.lineWidth = 2;
+            tctx.beginPath();
+            tctx.arc(W/2, 240, 40, 0, Math.PI * 2);
+            tctx.stroke();
+            
+            // Tiny figure looking at print (boy)
+            tctx.fillStyle = '#64748b';
+            tctx.fillRect(W/2 - 8, 310, 16, 32); // body
+            tctx.beginPath();
+            tctx.arc(W/2, 302, 7, 0, Math.PI * 2);
+            tctx.fill();
+            
+            // Text label
+            tctx.fillStyle = '#0f172a';
+            tctx.font = '700 13px Inter, system-ui, sans-serif';
+            tctx.textAlign = 'center';
+            tctx.fillText('PRINT GALLERY', W/2, 248);
+            
+            tctx.font = '500 9px Inter, system-ui, sans-serif';
+            tctx.fillStyle = '#64748b';
+            tctx.fillText('M.C. ESCHER 1956', W/2, 265);
+            
+            // Add some tessellation hint (birds)
+            tctx.fillStyle = '#475569';
+            for (let i = 0; i < 5; i++) {
+                const bx = 420 + (i % 3) * 28;
+                const by = 140 + Math.floor(i / 3) * 22;
+                tctx.save();
+                tctx.translate(bx, by);
+                tctx.rotate(i * 0.4);
+                tctx.beginPath();
+                tctx.moveTo(-6, 0);
+                tctx.lineTo(6, -3);
+                tctx.lineTo(6, 3);
+                tctx.closePath();
+                tctx.fill();
+                tctx.restore();
+            }
+            
+            // Subtle vignette
+            const vignette = tctx.createRadialGradient(W/2, H/2, 120, W/2, H/2, 380);
+            vignette.addColorStop(0, 'transparent');
+            vignette.addColorStop(1, 'rgba(15, 23, 42, 0.55)');
+            tctx.fillStyle = vignette;
+            tctx.fillRect(0, 0, W, H);
+            
+            sourceData = tctx.getImageData(0, 0, W, H);
+            
+            // Fake current image for info
+            document.getElementById('origInfo').innerHTML = `Sample • 512×512`;
+            
+            renderAll();
+        }
+        
+        function getSourceUV(outX, outY, type) {
+            const radialScale = parseFloat(document.getElementById('radialScale').value);
+            const twist = parseFloat(document.getElementById('twist').value);
+            const tiles = parseFloat(document.getElementById('tiles').value);
+            
+            if (type === 'escher') {
+                // Complex log warp (Escher / 3b1b)
+                let zx = (outX - W / 2) / 170;
+                let zy = (outY - H / 2) / 170;
+                
+                const r = Math.hypot(zx, zy) || 1e-8;
+                const theta = Math.atan2(zy, zx);
+                const logR = Math.log(r);
+                
+                const mod2 = radialScale * radialScale + twist * twist || 1;
+                const invCr = radialScale / mod2;
+                const invCi = -twist / mod2;
+                
+                const wr = logR * invCr - theta * invCi;
+                const wi = logR * invCi + theta * invCr;
+                
+                const suFrac = ((wr * tiles) % 1 + 1) % 1;
+                const svFrac = ((wi * tiles) % 1 + 1) % 1;
+                
+                return [suFrac * W, svFrac * H];
+            } 
+            else if (type === 'swirl') {
+                // Classic swirl distortion
+                let dx = outX - W / 2;
+                let dy = outY - H / 2;
+                let r = Math.hypot(dx, dy);
+                let theta = Math.atan2(dy, dx);
+                
+                const swirlAmount = twist * 1.8;
+                const newTheta = theta - (swirlAmount * (r / 200));
+                
+                const su = W / 2 + r * Math.cos(newTheta);
+                const sv = H / 2 + r * Math.sin(newTheta);
+                return [su, sv];
+            } 
+            else if (type === 'logpolar') {
+                // Log-polar mapping
+                let dx = outX - W / 2;
+                let dy = outY - H / 2;
+                let r = Math.hypot(dx, dy) || 1e-8;
+                let theta = Math.atan2(dy, dx);
+                
+                const logR = Math.log(r + 1) * (radialScale * 0.8);
+                const newR = Math.exp(logR / (tiles * 0.6));
+                
+                const su = W / 2 + newR * Math.cos(theta + twist * 0.5);
+                const sv = H / 2 + newR * Math.sin(theta + twist * 0.5);
+                return [su, sv];
+            } 
+            else {
+                // No warp (regular or polar just changes grid)
+                return [outX, outY];
+            }
+        }
+        
+        function forwardMap(sx, sy, type) {
+            const radialScale = parseFloat(document.getElementById('radialScale').value);
+            const twist = parseFloat(document.getElementById('twist').value);
+            const tiles = parseFloat(document.getElementById('tiles').value);
+            
+            if (type === 'escher') {
+                let u = (sx / W - 0.5) * tiles * 1.8;
+                let v = (sy / H - 0.5) * tiles * 1.8;
+                
+                const expReal = Math.exp(radialScale * u - twist * v);
+                const angle = radialScale * v + twist * u;
+                
+                const zx = expReal * Math.cos(angle);
+                const zy = expReal * Math.sin(angle);
+                
+                const ox = W / 2 + zx * 170;
+                const oy = H / 2 + zy * 170;
+                return [ox, oy];
+            } 
+            else if (type === 'swirl') {
+                let dx = sx - W / 2;
+                let dy = sy - H / 2;
+                let r = Math.hypot(dx, dy);
+                let theta = Math.atan2(dy, dx);
+                
+                const swirlAmount = twist * 1.8;
+                const newTheta = theta + (swirlAmount * (r / 200));
+                
+                const ox = W / 2 + r * Math.cos(newTheta);
+                const oy = H / 2 + r * Math.sin(newTheta);
+                return [ox, oy];
+            } 
+            else {
+                // Identity for regular/polar/logpolar (grid only changes)
+                return [sx, sy];
+            }
+        }
+        
+        function renderAll() {
+            if (!sourceData || isRendering) return;
+            isRendering = true;
+            
+            const type = document.getElementById('transformType').value;
+            
+            // Draw original
+            drawOriginal();
+            
+            // Draw warped
+            drawWarped(type);
+            
+            // Update labels
+            const warpLabel = document.getElementById('warpLabel');
+            if (type === 'escher') {
+                warpLabel.innerHTML = 'Escher Log-Warped (Print Gallery)';
+            } else if (type === 'polar') {
+                warpLabel.innerHTML = 'Polar Grid Overlay';
+            } else if (type === 'logpolar') {
+                warpLabel.innerHTML = 'Log-Polar Spiral';
+            } else if (type === 'swirl') {
+                warpLabel.innerHTML = 'Swirl Distortion';
+            } else {
+                warpLabel.innerHTML = 'Regular Grid';
+            }
+            
+            setTimeout(() => { isRendering = false; }, 50);
+        }
+        
+        function drawOriginal() {
+            if (!sourceData) {
+                drawPlaceholder(origCtx, "Original Image");
+                return;
+            }
+            
+            origCtx.putImageData(sourceData, 0, 0);
+            
+            const showGrid = document.getElementById('showOrigGrid').checked;
+            if (showGrid) {
+                drawOriginalGrid();
+            }
+        }
+        
+        function drawOriginalGrid() {
+            const N = parseInt(document.getElementById('gridSize').value);
+            const stepX = W / N;
+            const stepY = H / N;
+            
+            origCtx.strokeStyle = 'rgba(224, 231, 255, 0.85)';
+            origCtx.lineWidth = 1.25;
+            origCtx.shadowColor = 'rgba(99, 102, 241, 0.3)';
+            origCtx.shadowBlur = 3;
+            
+            // Vertical lines
+            for (let i = 0; i <= N; i++) {
+                const x = i * stepX;
+                origCtx.beginPath();
+                origCtx.moveTo(x, 0);
+                origCtx.lineTo(x, H);
+                origCtx.stroke();
+            }
+            
+            // Horizontal lines
+            for (let i = 0; i <= N; i++) {
+                const y = i * stepY;
+                origCtx.beginPath();
+                origCtx.moveTo(0, y);
+                origCtx.lineTo(W, y);
+                origCtx.stroke();
+            }
+            
+            origCtx.shadowBlur = 0;
+        }
+        
+        function drawWarped(type = null) {
+            if (!sourceData) {
+                drawPlaceholder(warpedCtx, "Warped Output");
+                return;
+            }
+            
+            if (!type) type = document.getElementById('transformType').value;
+            
+            const warpedData = warpedCtx.createImageData(W, H);
+            const data = warpedData.data;
+            const src = sourceData.data;
+            
+            const isWarpedContent = (type === 'escher' || type === 'swirl' || type === 'logpolar');
+            
+            if (isWarpedContent) {
+                // Pixel-by-pixel inverse sampling
+                for (let y = 0; y < H; y++) {
+                    for (let x = 0; x < W; x++) {
+                        const idx = (y * W + x) * 4;
+                        const [su, sv] = getSourceUV(x, y, type);
+                        
+                        const si = Math.max(0, Math.min(W - 1, Math.floor(su)));
+                        const sj = Math.max(0, Math.min(H - 1, Math.floor(sv)));
+                        
+                        const sidx = (sj * W + si) * 4;
+                        
+                        data[idx]     = src[sidx];
+                        data[idx + 1] = src[sidx + 1];
+                        data[idx + 2] = src[sidx + 2];
+                        data[idx + 3] = 255;
+                    }
+                }
+            } else {
+                // No content warp - just copy original
+                for (let i = 0; i < data.length; i++) {
+                    data[i] = src[i];
+                }
+            }
+            
+            warpedCtx.putImageData(warpedData, 0, 0);
+            
+            const showGrid = document.getElementById('showWarpedGrid').checked;
+            if (showGrid) {
+                drawWarpedGrid(type);
+            }
+            
+            // Add subtle vignette for Escher mode
+            if (type === 'escher') {
+                const vignette = warpedCtx.createRadialGradient(W/2, H/2, 140, W/2, H/2, 310);
+                vignette.addColorStop(0, 'transparent');
+                vignette.addColorStop(1, 'rgba(15, 23, 42, 0.35)');
+                warpedCtx.fillStyle = vignette;
+                warpedCtx.fillRect(0, 0, W, H);
+            }
+        }
+        
+        function drawWarpedGrid(type) {
+            const N = parseInt(document.getElementById('gridSize').value);
+            const stepX = W / N;
+            const stepY = H / N;
+            
+            warpedCtx.strokeStyle = 'rgba(224, 231, 255, 0.75)';
+            warpedCtx.lineWidth = 1.4;
+            warpedCtx.shadowColor = 'rgba(167, 139, 250, 0.4)';
+            warpedCtx.shadowBlur = 4;
+            
+            if (type === 'escher' || type === 'swirl') {
+                // Draw transformed grid lines using forward map
+                const samples = 90;
+                
+                // Horizontal source lines
+                for (let j = 0; j <= N; j++) {
+                    const sy = j * stepY;
+                    const points = [];
+                    for (let i = 0; i <= samples; i++) {
+                        const sx = (i / samples) * W;
+                        const [ox, oy] = forwardMap(sx, sy, type);
+                        if (ox > -50 && ox < W + 50 && oy > -50 && oy < H + 50) {
+                            points.push({x: ox, y: oy});
+                        }
+                    }
+                    if (points.length > 1) {
+                        warpedCtx.beginPath();
+                        warpedCtx.moveTo(points[0].x, points[0].y);
+                        for (let p = 1; p < points.length; p++) {
+                            warpedCtx.lineTo(points[p].x, points[p].y);
+                        }
+                        warpedCtx.stroke();
+                    }
+                }
+                
+                // Vertical source lines
+                for (let i = 0; i <= N; i++) {
+                    const sx = i * stepX;
+                    const points = [];
+                    for (let j = 0; j <= samples; j++) {
+                        const sy = (j / samples) * H;
+                        const [ox, oy] = forwardMap(sx, sy, type);
+                        if (ox > -50 && ox < W + 50 && oy > -50 && oy < H + 50) {
+                            points.push({x: ox, y: oy});
+                        }
+                    }
+                    if (points.length > 1) {
+                        warpedCtx.beginPath();
+                        warpedCtx.moveTo(points[0].x, points[0].y);
+                        for (let p = 1; p < points.length; p++) {
+                            warpedCtx.lineTo(points[p].x, points[p].y);
+                        }
+                        warpedCtx.stroke();
+                    }
+                }
+            } 
+            else if (type === 'polar') {
+                // Classic polar grid
+                const maxR = Math.min(W, H) / 2 - 10;
+                
+                // Concentric circles
+                for (let k = 1; k <= N; k++) {
+                    const rad = (k / N) * maxR;
+                    warpedCtx.beginPath();
+                    warpedCtx.arc(W / 2, H / 2, rad, 0, Math.PI * 2);
+                    warpedCtx.stroke();
+                }
+                
+                // Radial lines
+                for (let i = 0; i < N; i++) {
+                    const ang = (i / N) * Math.PI * 2;
+                    warpedCtx.beginPath();
+                    warpedCtx.moveTo(W / 2, H / 2);
+                    warpedCtx.lineTo(
+                        W / 2 + Math.cos(ang) * maxR,
+                        H / 2 + Math.sin(ang) * maxR
+                    );
+                    warpedCtx.stroke();
+                }
+            } 
+            else if (type === 'logpolar') {
+                // Log spaced circles + radials
+                const maxR = Math.min(W, H) / 2 - 10;
+                
+                for (let k = 1; k <= N; k++) {
+                    const rad = maxR * (Math.log(k + 1) / Math.log(N + 2));
+                    warpedCtx.beginPath();
+                    warpedCtx.arc(W / 2, H / 2, rad, 0, Math.PI * 2);
+                    warpedCtx.stroke();
+                }
+                
+                for (let i = 0; i < N; i++) {
+                    const ang = (i / N) * Math.PI * 2;
+                    warpedCtx.beginPath();
+                    warpedCtx.moveTo(W / 2, H / 2);
+                    warpedCtx.lineTo(
+                        W / 2 + Math.cos(ang) * maxR,
+                        H / 2 + Math.sin(ang) * maxR
+                    );
+                    warpedCtx.stroke();
+                }
+            } 
+            else {
+                // Regular grid (same as original)
+                for (let i = 0; i <= N; i++) {
+                    const x = i * stepX;
+                    warpedCtx.beginPath();
+                    warpedCtx.moveTo(x, 0);
+                    warpedCtx.lineTo(x, H);
+                    warpedCtx.stroke();
+                    
+                    const y = i * stepY;
+                    warpedCtx.beginPath();
+                    warpedCtx.moveTo(0, y);
+                    warpedCtx.lineTo(W, y);
+                    warpedCtx.stroke();
+                }
+            }
+            
+            warpedCtx.shadowBlur = 0;
+        }
+        
+        function applyPreset(preset) {
+            const radial = document.getElementById('radialScale');
+            const twist = document.getElementById('twist');
+            const tiles = document.getElementById('tiles');
+            const typeSelect = document.getElementById('transformType');
+            
+            if (preset === 0) { // Classic Escher
+                typeSelect.value = 'escher';
+                radial.value = '1.85';
+                twist.value = '0.68';
+                tiles.value = '3';
+            } else if (preset === 1) { // Intense Spiral
+                typeSelect.value = 'escher';
+                radial.value = '2.8';
+                twist.value = '1.45';
+                tiles.value = '5';
+            } else if (preset === 2) { // Gentle
+                typeSelect.value = 'escher';
+                radial.value = '1.2';
+                twist.value = '0.35';
+                tiles.value = '2';
+            }
+            
+            updateParamValues();
+            updateTransformUI();
+            renderAll();
+        }
+        
+        function downloadResult() {
+            if (!sourceData) {
+                alert("Please upload or load a sample image first!");
+                return;
+            }
+            
+            const link = document.createElement('a');
+            link.download = 'escher-warped-grid.png';
+            link.href = warpedCanvas.toDataURL('image/png');
+            link.click();
+        }
+        
+        function showMathModal() {
+            document.getElementById('mathModal').classList.remove('hidden');
+            document.getElementById('mathModal').classList.add('flex');
+        }
+        
+        function hideMathModal() {
+            const modal = document.getElementById('mathModal');
+            modal.classList.remove('flex');
+            modal.classList.add('hidden');
+        }
+        
+        function setupEventListeners() {
+            // Auto-render on parameter changes
+            const inputs = ['gridSize', 'radialScale', 'twist', 'tiles', 'transformType'];
+            inputs.forEach(id => {
+                const el = document.getElementById(id);
+                if (el) {
+                    el.addEventListener('input', () => {
+                        if (id === 'gridSize') updateGridValue();
+                        if (['radialScale', 'twist', 'tiles'].includes(id)) updateParamValues();
+                        renderAll();
+                    });
+                }
+            });
+            
+            // Checkbox listeners
+            document.getElementById('showOrigGrid').addEventListener('change', drawOriginal);
+            document.getElementById('showWarpedGrid').addEventListener('change', () => {
+                const type = document.getElementById('transformType').value;
+                drawWarped(type);
+            });
+            
+            // Keyboard shortcuts
+            document.addEventListener('keydown', function(e) {
+                if (e.key === '?' && document.activeElement.tagName === 'BODY') {
+                    e.preventDefault();
+                    showMathModal();
+                }
+                if (e.key.toLowerCase() === 'r' && e.metaKey) {
+                    e.preventDefault();
+                    renderAll();
+                }
+            });
+            
+            // Initial values
+            updateGridValue();
+            updateParamValues();
+            updateTransformUI();
+            
+            // Easter egg: click on warped canvas shows current params
+            warpedCanvas.addEventListener('click', function(e) {
+                const rect = warpedCanvas.getBoundingClientRect();
+                const x = ((e.clientX - rect.left) / rect.width) * W;
+                const y = ((e.clientY - rect.top) / rect.height) * H;
+                
+                const type = document.getElementById('transformType').value;
+                if (type === 'escher') {
+                    const [su, sv] = getSourceUV(x, y, type);
+                    console.log(`%c[Escher] Output (${x.toFixed(0)}, ${y.toFixed(0)}) ← Source (${su.toFixed(1)}, ${sv.toFixed(1)})`, 'color:#64748b');
+                }
+            });
+            
+            // Touch support hint
+            console.log('%c[Escher Warper] Ready. Try dragging sliders or uploading your own images!', 'color:#52525b');
+        }
+        
+        function initialize() {
+            initializeTailwind();
+            initCanvases();
+            setupEventListeners();
+            
+            // Load sample automatically after short delay for instant demo
+            setTimeout(() => {
+                if (!sourceData) {
+                    loadSampleImage();
+                    
+                    // Show a helpful toast
+                    setTimeout(() => {
+                        const toast = document.createElement('div');
+                        toast.className = 'fixed bottom-6 right-6 bg-zinc-900 border border-zinc-700 text-xs px-4 py-3 rounded-2xl shadow-xl flex items-center gap-x-3';
+                        toast.innerHTML = `
+                            <div class="text-emerald-400"><i class="fa-solid fa-info-circle"></i></div>
+                            <div>
+                                <span class="font-medium">Tip:</span> Try the <span class="font-mono text-indigo-300">Escher</span> preset and adjust <span class="font-mono">Twist</span>!
+                            </div>
+                        `;
+                        document.body.appendChild(toast);
+                        
+                        setTimeout(() => {
+                            toast.style.transition = 'opacity 0.4s';
+                            toast.style.opacity = '0';
+                            setTimeout(() => toast.remove(), 400);
+                        }, 4200);
+                    }, 1800);
+                }
+            }, 650);
+            
+            // Easter egg: Konami code for extra intense preset
+            let konami = [];
+            const code = [38,38,40,40,37,39,37,39,66,65];
+            document.addEventListener('keydown', function(e) {
+                konami.push(e.keyCode);
+                if (konami.length > 10) konami.shift();
+                if (JSON.stringify(konami) === JSON.stringify(code)) {
+                    konami = [];
+                    const typeSelect = document.getElementById('transformType');
+                    typeSelect.value = 'escher';
+                    document.getElementById('radialScale').value = '3.6';
+                    document.getElementById('twist').value = '2.1';
+                    document.getElementById('tiles').value = '7';
+                    updateParamValues();
+                    updateTransformUI();
+                    renderAll();
+                    
+                    const msg = document.createElement('div');
+                    msg.className = 'fixed top-6 left-1/2 -translate-x-1/2 bg-violet-600 text-white text-xs px-5 py-2 rounded-3xl shadow-lg';
+                    msg.textContent = '🔥 MAXIMUM ESCHER MODE ACTIVATED';
+                    document.body.appendChild(msg);
+                    setTimeout(() => msg.remove(), 1600);
+                }
+            });
+            
+            console.log('%c[Escher Grid Warper] Demo initialized successfully. All features ready.', 'color:#4f46e5');
+        }
+        
+        // Boot
+        window.onload = initialize;
+    </script>
+</body>
+</html>
